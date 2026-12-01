@@ -78,7 +78,9 @@ final class LlamaInstallManager {
     let found = await Task.detached {
       // Promote a binary staged by a previous session first -- the server isn't
       // running yet, so swapping the live path here is trivially safe.
-      LlamaInstaller.promoteStaged(target: LlamaBinaries.targetVersion)
+      #if !arch(x86_64)
+        LlamaInstaller.promoteStaged(target: LlamaBinaries.targetVersion)
+      #endif
       return LlamaBinaries.resolve().map {
         (path: $0.path, origin: $0.origin, version: LlamaBinaries.readVersion(at: $0.path))
       }

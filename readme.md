@@ -103,3 +103,22 @@ defaults write app.llama.Llama extraServerArgs -string "--api-key secret"
 # remove (default)
 defaults delete app.llama.Llama extraServerArgs
 ```
+
+## Intel macOS development builds
+
+The Xcode project defaults to Apple Silicon. An Intel build can be compiled with
+`xcodebuild -project Llama.xcodeproj -scheme Llama -configuration Debug -destination 'generic/platform=macOS' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO build`.
+
+On x86_64, the app first looks for `Contents/Resources/llama-engine/llama` in its
+bundle. That directory must contain a compatible x86_64 `llama` executable and
+its dependent libraries; the Xcode build does not supply them automatically.
+The tested bundle used llama.cpp b12887 compiled from source with Metal enabled.
+The official engine installer targets Apple Silicon and cannot install an Intel
+engine. Intel builds disable the official app updater to avoid replacing the app
+with an incompatible release.
+
+**Metal on Intel Macs with AMD discrete GPUs may produce corrupt output or cause
+GPU timeouts and system freezes.** In testing on macOS 15.6 with a Radeon RX
+6600 XT, Metal was unstable; CPU inference produced coherent results. For a model
+configured in `~/.config/llama/models.user.ini`, use `device = none` and
+`gpu-layers = 0` to run it on CPU. This is a local workaround, not a fix for Metal.

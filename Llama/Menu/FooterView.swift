@@ -46,9 +46,11 @@ final class FooterView: ItemView {
     )
     versionLabel.isSelectable = false
     versionLabel.translatesAutoresizingMaskIntoConstraints = false
-    let versionClick = NSClickGestureRecognizer(
-      target: self, action: #selector(checkForUpdatesClicked))
-    versionLabel.addGestureRecognizer(versionClick)
+    #if !arch(x86_64)
+      let versionClick = NSClickGestureRecognizer(
+        target: self, action: #selector(checkForUpdatesClicked))
+      versionLabel.addGestureRecognizer(versionClick)
+    #endif
 
     // Llama Version Label -- the build of the binary actually being driven.
     // Unmanaged installs get a marker ("· brew" for Homebrew, "· ext" for

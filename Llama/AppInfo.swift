@@ -21,9 +21,12 @@ enum AppInfo {
   /// local development out of any download metric derived from this.
   static var userAgent: String {
     let os = ProcessInfo.processInfo.operatingSystemVersion
-    // Literal: the app is Apple Silicon only (`ARCHS = arm64`, and the engine
-    // installer only fetches `aarch64` builds).
-    return "llama-app/\(shortVersion) (macOS \(os.majorVersion).\(os.minorVersion); arm64)"
+    #if arch(x86_64)
+      let architecture = "x86_64"
+    #else
+      let architecture = "arm64"
+    #endif
+    return "llama-app/\(shortVersion) (macOS \(os.majorVersion).\(os.minorVersion); \(architecture))"
   }
 
   /// Checks for `LB_DEBUG_UI` environment variable to enable visual layout debugging

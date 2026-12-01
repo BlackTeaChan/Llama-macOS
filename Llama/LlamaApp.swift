@@ -118,11 +118,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // Opt into launch-at-login by default on first launch (one-time; respects a
     // later opt-out in Settings).
-    LaunchAtLogin.enableOnFirstLaunch()
+    #if !arch(x86_64)
+      LaunchAtLogin.enableOnFirstLaunch()
+    #endif
 
     // Set up automatic updates using Sparkle framework
     // Skip starting the updater for debug builds to avoid false update prompts
-    #if DEBUG
+    #if DEBUG || arch(x86_64)
       let startUpdater = false
     #else
       let startUpdater = true

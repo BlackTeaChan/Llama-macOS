@@ -146,6 +146,15 @@ enum LlamaBinaries {
   /// install is present, so call off the main thread. Main-actor code (the
   /// server launch) reads the result cached on `LlamaInstallManager` instead.
   static func resolve() -> (path: String, origin: Origin)? {
+    #if arch(x86_64)
+      // Intel builds carry their matching Metal engine inside the app bundle.
+      if let resources = Bundle.main.resourcePath {
+        let bundled = resources + "/llama-engine/llama"
+        if FileManager.default.isExecutableFile(atPath: bundled) {
+          return (bundled, .external)
+        }
+      }
+    #endif
     if ignoresUnmanaged {
       logger.debug("ignoreUnmanagedLlama set; ignoring unmanaged installs")
     } else {
