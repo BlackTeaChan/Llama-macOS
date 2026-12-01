@@ -122,3 +122,41 @@ GPU timeouts and system freezes.** In testing on macOS 15.6 with a Radeon RX
 6600 XT, Metal was unstable; CPU inference produced coherent results. For a model
 configured in `~/.config/llama/models.user.ini`, use `device = none` and
 `gpu-layers = 0` to run it on CPU. This is a local workaround, not a fix for Metal.
+
+## Intel Mac 的 Vulkan 构建与打包
+
+下面是本机测试使用的手动流程：在 macOS 15.6、Intel x86_64 和 RX 6600 XT
+上，llama.cpp b12887 的 Vulkan 后端经 MoltenVK 可以生成正常回答。Vulkan
+在 macOS 上仍通过 Metal 驱动运行，短时成功不代表长期稳定；此前直接使用
+llama.cpp Metal 后端曾触发 GPU 超时和系统冻屏。请先保存工作，并以小模型
+和少量 GPU 层测试。CPU 模式仍可作为备用。
+
+准备 Xcode、CMake、Vulkan SDK（含 MoltenVK、glslc）和 llama.cpp b12887
+源码。Intel Mac 需要使用 MoltenVK；`VULKAN_SDK` 指向 SDK 的 `macOS`
+目录。使用的 llama.cpp 版本应与源码 tag 对应，避免错误标注版本。
+
+```sh
+export VULKAN_SDK="/path/to/VulkanSDK/macOS"
+export PATH="$VULKAN_SDK/bin:$PATH"
+cmake -S /path/to/llama.cpp -B /path/to/llama-build \
+  -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DGGML_METAL=OFF \
+  -DLLAMA_BUILD_NUMBER=12887 -DLLAMA_BUILD_COMMIT=b12887 \
+  -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+cmake --build /path/to/llama-build --target llama-app -j 6
+```
+
+服务的聊天网页资源由 llama.cpp 构建过程提供；离线构建时，需先按
+llama.cpp 的说明准备 `ui/apps/chat/dist`。构建完成后，用上面的 Intel
+Xcode 命令生成 App，再将 App、引擎及 SDK 路径传给打包脚本：
+
+```sh
+scripts/package-vulkan-intel.sh \
+  /path/to/Llama.app /path/to/llama-build "$VULKAN_SDK" /path/to/Llama-Vulkan.app
+```
+
+脚本把 Vulkan loader、MoltenVK 和引擎库放入新 App，配置相对路径并进行
+本地临时签名，不覆盖已有输出。该签名未经过 Apple 公证。脚本不下载模型，
+也不更改系统或用户模型配置。要针对某个模型使用 Vulkan，可在
+`~/.config/llama/models.user.ini` 对应模型段设置 `device = Vulkan0`、
+`gpu-layers = 99`；设备编号需要先用打包后引擎的 `llama serve --list-devices`
+确认。不要把这个设置用于只有 Metal 或 CPU 后端的其他构建。
